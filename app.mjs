@@ -832,14 +832,18 @@ fn wisps(i: Int) -> List(Path) {
   }
 }
 
-// Glowing rings that keep flying out from the ball along the beam.
+// Glowing rings that keep flying out from the ball along the beam, toward
+// beam_target(), evenly spaced one after another.
 fn beam_rings(i: Int) -> List(Path) {
   case i >= 4 {
     True -> []
-    False -> [
-      Path(Drift(Glow(Circle(Point(-320, 70), 34, Rgb(220, 255, 255)), Rgb(60, 240, 255), 25), -330, -720, 8), 200 + i * 2, 201 + i * 2, 6),
-      ..beam_rings(i + 1)
-    ]
+    False -> {
+      let target = beam_target()
+      [
+        Path(Drift(Glow(Circle(Point(-320, 70), 34, Rgb(220, 255, 255)), Rgb(60, 240, 255), 25), target.x + 320, target.y - 70, 8), 200 + i * 2, 201 + i * 2, 6),
+        ..beam_rings(i + 1)
+      ]
+    }
   }
 }
 
@@ -906,27 +910,40 @@ fn swirl(i: Int) -> List(Path) {
   }
 }
 
-// The blast: a wide glowing beam with a white-hot core, shot from the ball up
-// to the top-left corner and beyond.
+// Where the blast is aimed. Change this one Point to aim it anywhere: the beam,
+// the rings flying along it, and the sparkles around it all follow.
+fn beam_target() -> Point {
+  Point(-620, -560)
+}
+
+// The blast: a wide glowing beam with a white-hot core, shot from the ball
+// (at -320, 70) toward beam_target() and beyond.
 fn beam() -> List(Path) {
   let from = Point(-320, 70)
-  let to = Point(-620, -560)
+  let to = beam_target()
   [
     Path(Glow(ColorLine(from, to, Rgb(80, 230, 255)), Rgb(60, 240, 255), 90), 192, 198, 90),
     Path(Glow(ColorLine(from, to, Rgb(255, 255, 255)), Rgb(200, 255, 255), 30), 193, 199, 34),
   ]
 }
 
-// Sparkles bursting along the beam as it fires.
+// Sparkles bursting out on both sides of the beam as it fires. They keep
+// twinkling and drifting outward along the beam.
 fn burst(i: Int) -> List(Path) {
   case i >= 8 {
     True -> []
     False -> {
-      let along = 60 + i * 55
-      let side = { i % 2 * 2 - 1 } * { 40 + i * 13 % 50 }
-      let at = Point(-320 - along * 3 / 7 + side, 70 - along + side / 2)
+      let target = beam_target()
+      let dx = target.x + 320
+      let dy = target.y - 70
+      // Each sparkle sits a step further along the beam, alternating sides.
+      let side = { i % 2 * 2 - 1 } * { 45 + i * 13 % 40 }
+      let at = Point(
+        -320 + dx * { i + 1 } / 10 + side,
+        70 + dy * { i + 1 } / 10 + side / 2,
+      )
       [
-        Path(Glow(Sparkle(at, 16 + i * 5 % 14, Rgb(255, 255, 230)), Rgb(120, 255, 240), 25), 196 + i, 199 + i, 1),
+        Path(Drift(Twinkle(Glow(Sparkle(at, 16 + i * 5 % 14, Rgb(255, 255, 230)), Rgb(120, 255, 240), 25), 4 + i % 3 * 2), dx / 4, dy / 4, 12 + i % 4 * 3), 196 + i, 199 + i, 1),
         ..burst(i + 1)
       ]
     }
